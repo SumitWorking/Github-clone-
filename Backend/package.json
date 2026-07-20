@@ -1,0 +1,15 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "\"git-clone\"",
+  "license": "ISC",
+  "author": "Mr. Sumit Upadhyay",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "yargs": "^18.0.0"
+  }
+}
