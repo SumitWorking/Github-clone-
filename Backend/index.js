@@ -1,3 +1,12 @@
+const express = require("express");
+const dotenv = require("dotenv");
+const cors = require("cors");
+const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+const http = require("http");
+const { Server } = require("socket.io");
+const mainRouter = require("./routes/main.router");
+
 const yargs = require("yargs");
 
 const { hideBin } = require("yargs/helpers");
@@ -9,7 +18,11 @@ const { pullRepo } = require("./controllers/pull");
 const { pushRepo } = require("./controllers/push");
 const { revert } = require("./controllers/revert");
 
+dotenv.config();
+
 yargs(hideBin(process.argv))
+  .command("start", "Starts a new server", {}, startServer)
+
   .command("init", "Initializing a new repository", {}, initRepo)
   .command(
     "add <file>",
@@ -20,19 +33,22 @@ yargs(hideBin(process.argv))
         type: "string",
       });
     },
-    addRepo
+    (argv) => {
+      addRepo(argv.file);
+    }
   )
   .command(
     "commit <message>",
     "Commit the staging files",
     (yargs) => {
-      yargs.positional("message"),
-        {
-          describe: "Commit message",
-          type: "string",
-        };
+      yargs.positional("message", {
+        describe: "Commit message",
+        type: "string",
+      });
     },
-    commitRepo
+    (argv) => {
+      commitRepo(argv.message);
+    }
   )
 
   .command("push", " Push commits to S3", {}, pushRepo)
@@ -52,3 +68,57 @@ yargs(hideBin(process.argv))
 
   .demandCommand(1, "You need to minimum one command")
   .help().argv;
+
+function startServer() {
+  const app = express();
+  const port = process.env.PORT || 3000;
+
+  app.use(express.json()); // express.json() replaces bodyParser.json()
+  app.use(cors({ origin: "*" }));
+
+  app.use("/", mainRouter);
+
+  const mongoURI = process.env.MONGO_URL;
+  mongoose
+    .connect(mongoURI)
+    .then(() => console.log("MongoDB connected "))
+    .catch((err) => console.error("Unable to connect : ", err));
+
+  app.use(cors({ origin: "*" }));
+
+  app.get("/", (req, res) => {
+    res.send("Welcome!");
+  });
+
+  let user = "test";
+
+  const httpServer = http.createServer(app);
+  const io = new Server(httpServer, {
+    cors: {
+      origin: "*",
+      methods: ["GET", "POST"],
+    },
+  });
+
+  io.on("connection", (socket) => {
+    socket.on("joinRoom", (userID) => {
+      user = userID;
+      console.log("====");
+      console.log(user);
+      console.log("====");
+
+      socket.join(userID);
+    });
+  });
+
+  const db = mongoose.connection;
+
+  db.once("open", async () => {
+    console.log("CRUD operations called");
+    //CRUD operation
+  });
+
+  httpServer.listen(port, () => {
+    console.log(`Server is running on PORT ${port}`);
+  });
+}

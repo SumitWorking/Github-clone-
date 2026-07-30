@@ -1,7 +1,8 @@
 const fs = require("fs").promises;
 const path = require("path");
+
 async function initRepo() {
-  const repoPath = path.resolve(process.cwd(), ".github");
+  const repoPath = path.resolve(process.cwd(), ".apnaGit");
   const commitsPath = path.join(repoPath, "commits");
 
   try {
@@ -11,9 +12,9 @@ async function initRepo() {
       path.join(repoPath, "config.json"),
       JSON.stringify({ bucket: process.env.S3_BUCKET })
     );
-    console.log("Repositary initialized");
+    console.log("Repository initialised!");
   } catch (err) {
-    console.error("Error initializing repository ", err);
+    console.error("Error initialising repository", err);
   }
 }
 
